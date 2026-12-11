@@ -1,9 +1,5 @@
 package org.firstinspires.ftc.teamcode.mechanisms;
 
-import com.qualcomm.robotcore.hardware.Gamepad;
-
-import org.firstinspires.ftc.robotcore.external.Telemetry;
-
 /**
  * This is the class for running a Mecanum Drive robot
  * Implement it at the start of your class like so:
@@ -16,67 +12,9 @@ public class MecanumDrive {
     Drivetrain drivetrain = new Drivetrain();
 
     /**
-     * This is for allowing the robot to simply drive back and forward with Gamepad Left Stick Y
-     * @param gamepad set to gamepad
-     * @param telemetry set to telemetry
-     */
-    public void drive(Gamepad gamepad, Telemetry telemetry) {
-        double power = Math.max(Math.min(-gamepad.left_stick_y, 1.0), -1.0);
-        drivetrain.setPowers(power, power, power, power);
-
-        if(power < 0) {
-            telemetry.addData("Driving", "Forward");
-        }
-        else {
-            telemetry.addData("Driving","Backward");
-        }
-        telemetry.update();
-
-    }
-
-    /**
-     * This is for strafing left or right, using the left joystick X axis
-     * @param gamepad set to gamepad
-     * @param telemetry set to telemetry
-     */
-    public void strafe(Gamepad gamepad, Telemetry telemetry) {
-        double power = gamepad.left_stick_x;
-        if(power < 0) {
-            drivetrain.setPowers(power, -power, -power, power);
-
-            telemetry.addData("Strafing", "left");
-        }
-        else {
-           drivetrain.setPowers(-power, power, power, -power);
-
-           telemetry.addData("Strafing", "Right");
-        }
-        telemetry.update();
-    }
-
-    /**
-     * This is for turning right
-     * @param gamepad set to gamepad
-     * @param telemetry set to telemetry
-     */
-    public void turnRight(Gamepad gamepad, Telemetry telemetry) {
-        double power = -Math.abs(gamepad.right_stick_x);
-        drivetrain.setPowers(power, power, -power, -power);
-    }
-    // Turns left when called and gamepad is used
-
-    /**
-     * This is for turning left
-     * @param gamepad set to gamepad
-     * @param telemetry set to telemetry
-     */
-    public void turnLeft(Gamepad gamepad, Telemetry telemetry) {
-        double power = -Math.abs(gamepad.right_stick_x);
-        drivetrain.setPowers(-power, -power, power, power);
-    }
-
-    /**
      * Instantiate this as a method to give control for a mecanum drive robot
+     * You can set the params drive, strafe, and turn to the Gamepad controls
+     * you wish to set them to
      */
     public void mecanumDrive(double drive, double strafe, double turn) {
         // Create power vars
