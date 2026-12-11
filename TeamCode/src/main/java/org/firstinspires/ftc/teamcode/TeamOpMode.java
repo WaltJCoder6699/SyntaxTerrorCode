@@ -7,14 +7,11 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
-
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
-import org.firstinspires.ftc.teamcode.Mechanisms.Drivetrain;
-import org.firstinspires.ftc.teamcode.Mechanisms.Intake;
-import org.firstinspires.ftc.teamcode.Mechanisms.MecanumDrive;
-import org.firstinspires.ftc.teamcode.Mechanisms.Turret;
-
-import java.util.ArrayList;
+import org.firstinspires.ftc.teamcode.mechanisms.Drivetrain;
+import org.firstinspires.ftc.teamcode.mechanisms.Intake;
+import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
+import org.firstinspires.ftc.teamcode.mechanisms.Turret;
 import java.util.List;
 
 @TeleOp
@@ -22,11 +19,33 @@ public class TeamOpMode extends OpMode {
     //Creates new "runtime" class for OpMode time
     private final ElapsedTime runtime = new ElapsedTime();
     private final Limelight3A limelight = hardwareMap.get(Limelight3A.class, "limelight");
-    protected static final List<Integer> sideOne = new ArrayList<>(List.of(38, 39, 40, 41));
+    //    protected static final List<Integer> sideOne = new ArrayList<>(List.of(38, 39, 40, 41));
     //List side one AprilTag IDs
-    protected static final List<Integer> sideTwo = new ArrayList<>(List.of(42, 43, 44, 45));
+//    protected static final List<Integer> sideTwo = new ArrayList<>(List.of(42, 43, 44, 45));
     //List side one AprilTag IDs
+    private static final int sideOne = 39;
+    private static final int sideTwo = 43;
+    private static List<LLResultTypes.FiducialResult> fiducialResults;
+    /**
+     * Provides the Fiducial ID for a detected AprilTag
+     */
+    private int FidId;
+    /**
+     * Provides the Family of a detected AprilTag
+     */
+    private String Fam;
+    /**
+     * Provides the amount the AprilTag is off from center of the camera view horizontally, in degrees
+     */
+    private double TxD;
+    /**
+     * Provides the amount the AprilTag is off from the center of the camera view vertically, in degrees
+     */
+    private double TyD;
 
+    String FidIdString = String.valueOf(FidId);
+    String TxDString = String.valueOf(TxD);
+    String TyDString = String.valueOf(TyD);
     /**
      * Hardware Class Implementations
      */
@@ -35,7 +54,6 @@ public class TeamOpMode extends OpMode {
     {
         this.drivetrain = new Drivetrain();
     }
-
     MecanumDrive mecanumDrive; //Controls the mecanumDrive specifically
 
     {
@@ -76,10 +94,12 @@ public class TeamOpMode extends OpMode {
          */
         limelight.start();
 
-        telemetry.addData(">", "Robot Ready.  Press Play.");
         telemetry.update();
 
         getLimelightStatus();
+
+        telemetry.addData(">", "Hello!");
+        telemetry.addData(">", "Robot Ready.  Press Play.");
     }
 
     @Override
@@ -97,7 +117,8 @@ public class TeamOpMode extends OpMode {
         mecanumDrive.mecanumDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x, gamepad1.left_stick_x);
     }
 
-    public void getLimelightStatus () {
+
+    public void getLimelightStatus() {
         LLStatus status = limelight.getStatus();
         telemetry.addData("Name", "%s",
                 status.getName());
@@ -117,67 +138,90 @@ public class TeamOpMode extends OpMode {
 
     public void getLatestAprilTagResult() {
         LLResult result = limelight.getLatestResult();
-        List<LLResultTypes.FiducialResult> fiducialResults = result.getFiducialResults();
 
-        for (LLResultTypes.FiducialResult fr : fiducialResults) {
-            telemetry.addData("Fiducial", "ID: %d, Family: %s, X: %.2f, Y: %.2f",
-                    fr.getFiducialId(),      //Get the specific ID of the AprilTag
-                    fr.getFamily(),          //Get the specific family that the AprilTag belongs in?
-                    fr.getTargetXDegrees(),  //Get the Degrees X (Horizontal) from the AprilTag
-                    fr.getTargetYDegrees()); //Get the Degrees Y (Vertical) from the AprilTag
-        }
-    }
-    public void autoTurret() {
-        LLResult result = limelight.getLatestResult();
-        List<LLResultTypes.FiducialResult> fiducialResults = result.getFiducialResults();
-
-        if(limelight.isRunning()) {
+        if (result.isValid() && limelight.isRunning()) {
+            fiducialResults = result.getFiducialResults();
 
             for (LLResultTypes.FiducialResult fr : fiducialResults) {
-//                Telemetry for the AprilTags
                 telemetry.addData("Fiducial", "ID: %d, Family: %s, X: %.2f, Y: %.2f",
                         fr.getFiducialId(),      //Get the specific ID of the AprilTag
                         fr.getFamily(),          //Get the specific family that the AprilTag belongs in?
                         fr.getTargetXDegrees(),  //Get the Degrees X (Horizontal) from the AprilTag
-                        fr.getTargetYDegrees()); //Get the Degrees Y (Vertical) from the AprilTag
-                telemetry.update();
-
-                int DetectedAprilTag = fr.getFiducialId();
-
-                if( (sideOne.contains(DetectedAprilTag)) || (sideTwo.contains(DetectedAprilTag)) ) {
-
-                } else {
-                    break; }
+                        fr.getTargetYDegrees()   //Get the Degrees Y (Vertical) from the AprilTag
+                );
             }
-
         }
+    }
 
+    public String getFiducialId() {
+        LLResult result = limelight.getLatestResult();
 
+        if (result.isValid() && limelight.isRunning()) {
+            fiducialResults = result.getFiducialResults();
+
+            for (LLResultTypes.FiducialResult fr : fiducialResults) {
+                FidId = fr.getFiducialId();    //Get the specific ID of the AprilTag
+            }
+            FidIdString = String.valueOf(FidId);
+        }
+        return FidIdString;
+    }
+
+    public String getFamilyId() {
+        LLResult result = limelight.getLatestResult();
+
+        if (result.isValid() && limelight.isRunning()) {
+            fiducialResults = result.getFiducialResults();
+
+            for (LLResultTypes.FiducialResult fr : fiducialResults) {
+                Fam = fr.getFamily();    //Get the specific ID of the AprilTag
+            }
+        }
+        return Fam;
+    }
+
+    public String getTargetXDegrees() {
+        LLResult result = limelight.getLatestResult();
+
+        if (result.isValid() && limelight.isRunning()) {
+            fiducialResults = result.getFiducialResults();
+
+            for (LLResultTypes.FiducialResult fr : fiducialResults) {
+                TxD = fr.getTargetXDegrees();    //Get the specific ID of the AprilTag
+            }
+            TxDString = String.valueOf(TxD);
+        }
+        return TxDString;
+    }
+
+    public String getTargetYDegrees() {
+        LLResult result = limelight.getLatestResult();
+
+        if (result.isValid() && limelight.isRunning()) {
+            fiducialResults = result.getFiducialResults();
+
+            for (LLResultTypes.FiducialResult fr : fiducialResults) {
+                TyD = fr.getTargetYDegrees();    //Get the specific ID of the AprilTag
+            }
+            TyDString = String.valueOf(TyD);
+        }
+        return TyDString;
     }
 
 
-
-
-
-
-
-
-
-
-
-
-
-    public void getLatestResult () {
+    public void getLatestResult() {
         LLResult result = limelight.getLatestResult();
-        if (result.isValid()) {
+        if (result != null && result.isValid()) {
             // Access general information
             Pose3D Botpose = result.getBotpose();
             double captureLatency = result.getCaptureLatency();
             double targetingLatency = result.getTargetingLatency();
             double parseLatency = result.getParseLatency();
-            telemetry.addData("LL Latency", captureLatency + targetingLatency);
+            double LLlatency = captureLatency + targetingLatency;
+            String pythonOutput = java.util.Arrays.toString(result.getPythonOutput());
+            telemetry.addData("LL Latency", LLlatency);
             telemetry.addData("Parse Latency", parseLatency);
-            telemetry.addData("PythonOutput", java.util.Arrays.toString(result.getPythonOutput()));
+            telemetry.addData("PythonOutput", pythonOutput);
 
             telemetry.addData("tx", result.getTx());
             telemetry.addData("txnc", result.getTxNC());
@@ -195,7 +239,36 @@ public class TeamOpMode extends OpMode {
             telemetry.update();
         }
     }
+
+    public void autoTurret() {
+        boolean targetFound = false;
+
+        getLatestAprilTagResult();
+
+        if (FidId == sideOne || FidId == sideTwo) {
+            // The Turret is aligned
+            if (TxD == 0) {
+                telemetry.addData(">", "Turret Aligned X");
+                telemetry.update();
+            }
+            //The Turret is reversed until the camera aligns
+            else if (TxD > 0.1) {
+                turret.setTurretPower(-TxD);
+            }
+            //The Turret is forwarded until the camera aligns
+            else if (TxD < -0.1) {
+                turret.setTurretPower(TxD);
+            }
+            //Handles the turret vertical offset, driving the robot based on the camera offset vertically.
+
+
+            mecanumDrive.mecanumDrive();
+//This will be where the turret aligning the robot to the BeeHive based on camera TargetYDegrees
+        }
+    }
 }
-//FTC AprilTag Values:
-// Side One: 38, 39, 40, 41,
-// Side Two: 42, 43, 44, 45
+
+
+
+
+
