@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Mechanisms;
+package org.firstinspires.ftc.teamcode.mechanisms;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -20,8 +20,8 @@ public class Drivetrain {
     //Assign the hardware, set essential motor settings
 
     /**
-     * This is used in OpMode or a drivetrain class to initialize motors in the drivetrain
-     * The correct usage is
+     * This is used in OpMode or a drivetrain class to initialize motors in the drivetrain.
+     * The correct usage is:
      * @code drivetrain.drivetrainInit();
      */
     public void drivetrainInit(HardwareMap hardwareMap) {
