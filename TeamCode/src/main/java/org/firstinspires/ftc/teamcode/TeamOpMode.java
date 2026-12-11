@@ -46,6 +46,10 @@ public class TeamOpMode extends OpMode {
     String FidIdString = String.valueOf(FidId);
     String TxDString = String.valueOf(TxD);
     String TyDString = String.valueOf(TyD);
+
+    private final double DRIVE_CONTROL = gamepad1.left_stick_y;
+    private final double STRAFE_CONTROL = gamepad1.right_stick_x;
+    private final double TURN_CONTROL = gamepad1.left_stick_x;
     /**
      * Hardware Class Implementations
      */
@@ -98,6 +102,7 @@ public class TeamOpMode extends OpMode {
 
         getLimelightStatus();
 
+
         telemetry.addData(">", "Hello!");
         telemetry.addData(">", "Robot Ready.  Press Play.");
     }
@@ -109,11 +114,13 @@ public class TeamOpMode extends OpMode {
 
     @Override
     public void loop() {
-        /* ?Provide instant end to OpMode if gamepad 1 or 2 presses start - Still in Question?
-         * if (gamepad1.start || gamepad2.start) {
-         *  terminateOpModeNow();
-         *}
-         */
+        runtime.time();
+
+        if(gamepad1.crossWasPressed() && gamepad2.crossWasPressed()) {
+
+            telemetry.addData(">", "OpMode terminated");
+            End();
+        }
         mecanumDrive.mecanumDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x, gamepad1.left_stick_x);
     }
 
@@ -151,20 +158,6 @@ public class TeamOpMode extends OpMode {
                 );
             }
         }
-    }
-
-    public String getFiducialId() {
-        LLResult result = limelight.getLatestResult();
-
-        if (result.isValid() && limelight.isRunning()) {
-            fiducialResults = result.getFiducialResults();
-
-            for (LLResultTypes.FiducialResult fr : fiducialResults) {
-                FidId = fr.getFiducialId();    //Get the specific ID of the AprilTag
-            }
-            FidIdString = String.valueOf(FidId);
-        }
-        return FidIdString;
     }
 
     public String getFamilyId() {
@@ -208,8 +201,21 @@ public class TeamOpMode extends OpMode {
         return TyDString;
     }
 
+    public String getFiducialId() {
+        LLResult result = limelight.getLatestResult();
 
-    public void getLatestResult() {
+        if (result.isValid() && limelight.isRunning()) {
+            fiducialResults = result.getFiducialResults();
+
+            for (LLResultTypes.FiducialResult fr : fiducialResults) {
+                FidId = fr.getFiducialId();    //Get the specific ID of the AprilTag
+            }
+            FidIdString = String.valueOf(FidId);
+        }
+        return FidIdString;
+    }
+
+    public void dumpLimeLight() {
         LLResult result = limelight.getLatestResult();
         if (result != null && result.isValid()) {
             // Access general information
@@ -261,10 +267,83 @@ public class TeamOpMode extends OpMode {
             }
             //Handles the turret vertical offset, driving the robot based on the camera offset vertically.
 
+            // create error double - amount camera is facing away from center of AprilTag, in double type
 
-            mecanumDrive.mecanumDrive();
-//This will be where the turret aligning the robot to the BeeHive based on camera TargetYDegrees
+            double yError = Double.parseDouble(getTargetYDegrees());
+            double xError = Double.parseDouble(getTargetXDegrees());
+
+            double allowedXRange;
+            double allowedYRange;
+
+            for (allowedXRange = 0; xError != allowedXRange; xError = Double.parseDouble(getTargetXDegrees())) {
+                double alignDrive = -xError;
+
+                double drive = alignDrive + DRIVE_CONTROL;
+
+
+                for (allowedYRange = 0; yError != allowedYRange; yError = Double.parseDouble(getTargetYDegrees())) {
+                    double alignStrafe = -yError;
+
+                    double strafe = alignStrafe + STRAFE_CONTROL;
+
+                    double turn = TURN_CONTROL;
+
+                    // Create power vars
+                    double leftFrontPower;
+                    double leftBackPower;
+                    double rightFrontPower;
+                    double rightBackPower;
+
+                    // Assign power vars with drive vars
+                    leftFrontPower = drive + strafe + turn;
+                    leftBackPower = drive - strafe + turn;
+                    rightFrontPower = drive - strafe - turn;
+                    rightBackPower = drive + strafe - turn;
+
+                    double powersCombined = Math.max(Math.abs(leftFrontPower), Math.abs(leftBackPower));
+                    powersCombined = Math.max(powersCombined, Math.abs(rightFrontPower));
+                    powersCombined = Math.max(powersCombined, Math.abs(rightBackPower));
+
+                    if(powersCombined > 1.0) {
+                        leftFrontPower /= powersCombined;
+                        leftBackPower /= powersCombined;
+                        rightFrontPower /= powersCombined;
+                        rightBackPower /= powersCombined;
+                    }
+
+                    //For debug only
+
+                    if(leftFrontPower > 1.0) {
+                        telemetry.addData("Error:", "LeftFront is over 1");
+
+                        End();
+                    }
+                    if(leftBackPower > 1.0) {
+                        telemetry.addData("Error:", "LeftBack is over 1");
+
+                        End();
+                    }
+                    if(rightFrontPower > 1.0) {
+                        telemetry.addData("Error:", "RightFront is over 1");
+
+                        End();
+                    }
+                    if(rightBackPower > 1.0) {
+                        telemetry.addData("Error:", "RightBack is over 1");
+
+                        End();
+                    }
+
+
+                    // Send the finished motor powers to the actual hardware
+                    drivetrain.setPowers(leftFrontPower, leftBackPower, rightFrontPower, rightBackPower);
+                }
+            }
         }
+    }
+
+    public void End() {
+        terminateOpModeNow();
     }
 }
 
