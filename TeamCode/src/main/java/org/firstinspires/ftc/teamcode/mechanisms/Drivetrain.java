@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
  * @code Drivetrain drivetrain = new Drivetrain();
  */
 public class Drivetrain {
+    HardwareMap hardwareMap;
 
     //Declare our motors
     private DcMotor leftFront;
@@ -24,7 +25,7 @@ public class Drivetrain {
      * The correct usage is:
      * @code drivetrain.drivetrainInit();
      */
-    public void drivetrainInit(HardwareMap hardwareMap) {
+    public void drivetrainInit() {
         leftFront = hardwareMap.get(DcMotor.class, "leftFront");
         leftBack = hardwareMap.get(DcMotor.class, "leftBack");
         rightFront = hardwareMap.get(DcMotor.class, "rightFront");

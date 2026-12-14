@@ -79,7 +79,9 @@ public class TeamOpMode extends OpMode {
 
     @Override
     public void init() {
-        drivetrain.drivetrainInit(hardwareMap); //Bring in the Drivetrain functionality to the OpMode
+        drivetrain.drivetrainInit(); //Bring in the Drivetrain functionality to the OpMode
+        turret.initTurret();
+        intake.intakeInit();
 
         /*
         This is for setting up the Limelight;
@@ -247,7 +249,7 @@ public class TeamOpMode extends OpMode {
     }
 
     public void autoTurret() {
-        boolean targetFound = false;
+
 
         getLatestAprilTagResult();
 

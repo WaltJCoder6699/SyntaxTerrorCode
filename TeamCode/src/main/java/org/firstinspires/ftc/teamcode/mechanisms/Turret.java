@@ -7,18 +7,14 @@ public class Turret {
     private HardwareMap hardwareMap;
     CRServo turret;
 
+    public void initTurret() {
+        turret = hardwareMap.get(CRServo.class, "turretServo");
+    }
     /**
      * This controls the Turret.
      * @param turretPower set to the gamepad control you want to assign to the turret
      */
-    public void turretManual(double turretPower) {
-        turret = hardwareMap.get(CRServo.class, "turretServo");
-
-        turret.setPower(turretPower);
-    }
     public void setTurretPower(double turretPower) {
-        turret = hardwareMap.get(CRServo.class, "turretServo");
-
         turret.setPower(turretPower);
     }
 }
