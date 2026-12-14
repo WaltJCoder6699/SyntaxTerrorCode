@@ -16,9 +16,7 @@ import java.util.List;
 
 @TeleOp
 public class TeamOpMode extends OpMode {
-    //Creates new "runtime" class for OpMode time
-    private final ElapsedTime runtime = new ElapsedTime();
-    private final Limelight3A limelight;
+    private static Limelight3A limelight;
     //    protected static final List<Integer> sideOne = new ArrayList<>(List.of(38, 39, 40, 41));
     //List side one AprilTag IDs
 //    protected static final List<Integer> sideTwo = new ArrayList<>(List.of(42, 43, 44, 45));
@@ -47,9 +45,9 @@ public class TeamOpMode extends OpMode {
     String TxDString = String.valueOf(TxD);
     String TyDString = String.valueOf(TyD);
 
-    private final double DRIVE_CONTROL = gamepad1.left_stick_y;
-    private final double STRAFE_CONTROL = gamepad1.right_stick_x;
-    private final double TURN_CONTROL = gamepad1.left_stick_x;
+    private static double DRIVE_CONTROL;
+    private static double STRAFE_CONTROL;
+    private static double TURN_CONTROL;
     /**
      * Hardware Class Implementations
      */
@@ -74,6 +72,12 @@ public class TeamOpMode extends OpMode {
 
     {
         this.turret = new Turret();
+    }
+
+    ElapsedTime runtime;
+
+    {
+        this.runtime =  new ElapsedTime();
     }
 
 
@@ -125,7 +129,15 @@ public class TeamOpMode extends OpMode {
             telemetry.addData(">", "OpMode terminated");
             End();
         }
-        mecanumDrive.mecanumDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x, gamepad1.left_stick_x);
+
+
+        DRIVE_CONTROL = gamepad1.left_stick_y;
+        STRAFE_CONTROL = gamepad1.right_stick_x;
+        TURN_CONTROL = gamepad1.left_stick_x;
+
+
+        autoTurret();
+
     }
 
 
@@ -150,7 +162,7 @@ public class TeamOpMode extends OpMode {
     public void getLatestAprilTagResult() {
         LLResult result = limelight.getLatestResult();
 
-        if (result.isValid() && limelight.isRunning()) {
+        if (result.isValid() && limelight.isRunning() && result != null) {
             fiducialResults = result.getFiducialResults();
 
             for (LLResultTypes.FiducialResult fr : fiducialResults) {
@@ -167,7 +179,7 @@ public class TeamOpMode extends OpMode {
     public String getFamilyId() {
         LLResult result = limelight.getLatestResult();
 
-        if (result.isValid() && limelight.isRunning()) {
+        if (result.isValid() && limelight.isRunning() && result != null) {
             fiducialResults = result.getFiducialResults();
 
             for (LLResultTypes.FiducialResult fr : fiducialResults) {
@@ -180,7 +192,7 @@ public class TeamOpMode extends OpMode {
     public String getTargetXDegrees() {
         LLResult result = limelight.getLatestResult();
 
-        if (result.isValid() && limelight.isRunning()) {
+        if (result.isValid() && limelight.isRunning() result != null) {
             fiducialResults = result.getFiducialResults();
 
             for (LLResultTypes.FiducialResult fr : fiducialResults) {
@@ -194,7 +206,7 @@ public class TeamOpMode extends OpMode {
     public String getTargetYDegrees() {
         LLResult result = limelight.getLatestResult();
 
-        if (result.isValid() && limelight.isRunning()) {
+        if (result.isValid() && limelight.isRunning() result != null) {
             fiducialResults = result.getFiducialResults();
 
             for (LLResultTypes.FiducialResult fr : fiducialResults) {
@@ -208,7 +220,7 @@ public class TeamOpMode extends OpMode {
     public String getFiducialId() {
         LLResult result = limelight.getLatestResult();
 
-        if (result.isValid() && limelight.isRunning()) {
+        if (result.isValid() && limelight.isRunning() result != null) {
             fiducialResults = result.getFiducialResults();
 
             for (LLResultTypes.FiducialResult fr : fiducialResults) {
@@ -221,7 +233,7 @@ public class TeamOpMode extends OpMode {
 
     public void dumpLimeLight() {
         LLResult result = limelight.getLatestResult();
-        if (result != null && result.isValid()) {
+        if (result.isValid() && limelight.isRunning() && result != null) {
             // Access general information
             Pose3D Botpose = result.getBotpose();
             double captureLatency = result.getCaptureLatency();
@@ -345,7 +357,6 @@ public class TeamOpMode extends OpMode {
             }
         }
     }
-
     public void End() {
         terminateOpModeNow();
     }
