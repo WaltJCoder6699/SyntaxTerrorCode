@@ -18,7 +18,7 @@ import java.util.List;
 public class TeamOpMode extends OpMode {
     //Creates new "runtime" class for OpMode time
     private final ElapsedTime runtime = new ElapsedTime();
-    private final Limelight3A limelight = hardwareMap.get(Limelight3A.class, "limelight");
+    private final Limelight3A limelight;
     //    protected static final List<Integer> sideOne = new ArrayList<>(List.of(38, 39, 40, 41));
     //List side one AprilTag IDs
 //    protected static final List<Integer> sideTwo = new ArrayList<>(List.of(42, 43, 44, 45));
@@ -82,6 +82,8 @@ public class TeamOpMode extends OpMode {
         drivetrain.drivetrainInit(); //Bring in the Drivetrain functionality to the OpMode
         turret.initTurret();
         intake.intakeInit();
+
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
 
         /*
         This is for setting up the Limelight;
