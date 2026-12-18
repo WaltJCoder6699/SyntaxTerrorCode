@@ -7,12 +7,11 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Intake {
-    HardwareMap hardwareMap;
     DcMotor intakeMotor;
 
 
 
-    public void intakeInit() {
+    public void intakeInit(HardwareMap hardwareMap) {
         //Assign hardware
         intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
 
@@ -23,8 +22,6 @@ public class Intake {
 
     /**
      * This is to run the intake manually via Gamepad left trigger
-     * @param gamepad set to gamepad
-     * @param telemetry set to telemetry
      */
     public void runIntake(double intakeInput) {
         intakeMotor.setPower(intakeInput);
