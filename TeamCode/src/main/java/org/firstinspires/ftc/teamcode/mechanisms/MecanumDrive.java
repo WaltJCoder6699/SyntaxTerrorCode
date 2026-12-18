@@ -7,9 +7,13 @@ package org.firstinspires.ftc.teamcode.mechanisms;
  */
 
 public class MecanumDrive {
+    private final Drivetrain drivetrain;
 
-    // Imports Drivetrain Mechanisms Class for easy Drivetrain control
-    Drivetrain drivetrain = new Drivetrain();
+    public MecanumDrive(Drivetrain drivetrain) {
+        this.drivetrain = drivetrain;
+    }
+
+
 
     /**
      * Instantiate this as a method to give control for a mecanum drive robot
