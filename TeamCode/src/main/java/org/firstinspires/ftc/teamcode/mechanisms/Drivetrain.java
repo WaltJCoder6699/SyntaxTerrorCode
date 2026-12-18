@@ -10,7 +10,6 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
  * @code Drivetrain drivetrain = new Drivetrain();
  */
 public class Drivetrain {
-    HardwareMap hardwareMap;
 
     //Declare our motors
     private DcMotor leftFront;
@@ -25,7 +24,7 @@ public class Drivetrain {
      * The correct usage is:
      * @code drivetrain.drivetrainInit();
      */
-    public void drivetrainInit() {
+    public void drivetrainInit(HardwareMap hardwareMap) {
         leftFront = hardwareMap.get(DcMotor.class, "leftFront");
         leftBack = hardwareMap.get(DcMotor.class, "leftBack");
         rightFront = hardwareMap.get(DcMotor.class, "rightFront");
@@ -53,9 +52,13 @@ public class Drivetrain {
      * @param rb set to right back motor power
      */
     public void setPowers(double lf, double lb, double rf, double rb) {
-        leftFront.setPower(lf);
-        leftBack.setPower(lb);
-        rightFront.setPower(rf);
-        rightBack.setPower(rb);
+        if(leftFront == null || leftBack == null || rightFront == null || rightBack == null) {
+            throw new IllegalStateException("Motors are not initialized! Please call drivetrainInit first");
+        } else {
+            leftFront.setPower(lf);
+            leftBack.setPower(lb);
+            rightFront.setPower(rf);
+            rightBack.setPower(rb);
+        }
     }
 }
