@@ -4,10 +4,9 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 public class Turret {
-    private HardwareMap hardwareMap;
     CRServo turret;
 
-    public void initTurret() {
+    public void turretInit(HardwareMap hardwareMap) {
         turret = hardwareMap.get(CRServo.class, "turretServo");
     }
     /**
