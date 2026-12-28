@@ -14,48 +14,56 @@ import java.util.List;
 
 @TeleOp
 public class TeamOpMode extends OpMode {
-    private double DRIVE_CONTROL;
-    private double STRAFE_CONTROL;
-    private double TURN_CONTROL;
-    private double FidId;
-    Drivetrain drivetrain = new Drivetrain();
-    MecanumDrive mecanumDrive = new MecanumDrive(drivetrain);
-    Intake intake = new Intake();
-    Turret turret = new Turret();
-    ElapsedTime runtime = new ElapsedTime();
+    private double driveControl;
+    private double strafeControl;
+    private double turnControl;
+
+    Drivetrain drivetrain;
+    MecanumDrive mecanumDrive;
+    Intake intake;
+    Turret turret;
+    ElapsedTime runtime;
     LimelightHandling llhandling;
     Limelight3A limelight;
 
     @Override
     public void init() {
-        drivetrain.drivetrainInit(hardwareMap); //Bring in the Drivetrain functionality to the OpMode
+        // Initialize Class Objects //
+        drivetrain = new Drivetrain();
+        drivetrain.drivetrainInit(hardwareMap);
+
+        mecanumDrive = new MecanumDrive(drivetrain);
+
+        turret = new Turret();
         turret.turretInit(hardwareMap);
+
+        intake = new Intake();
         intake.intakeInit(hardwareMap);
+
+        runtime = new ElapsedTime();
 
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
 
         llhandling = new LimelightHandling(limelight);
 
-
-
         /*
         This is for setting up the Limelight;
             1) Shorten the Transmission Interval so that the camera feed updates within 11 milliseconds
             2) Default Image processing pipeline
-            3) Starts polling for data.  If you neglect to call start(), getLatestResult() will return null
+            3) Starts polling for data.
             4) Tells telemetry to update the Driver Hub with current results
 
          */
-        telemetry.setMsTransmissionInterval(11);
+        telemetry.setMsTransmissionInterval(10);
 
         limelight.pipelineSwitch(0);
+        limelight.setPollRateHz(100);
+        // Telemetry will update 10x as fast as limelight; just keep that in mind
 
         /*
          * Starts polling for data.  If you neglect to call start(), getLatestResult() will return null.
          */
         limelight.start();
-
-        telemetry.update();
 
         llhandling.update();
 
@@ -77,46 +85,38 @@ public class TeamOpMode extends OpMode {
             terminateOpModeNow();
         }
 
-        DRIVE_CONTROL = gamepad1.left_stick_y;
-        STRAFE_CONTROL = gamepad1.right_stick_x;
-        TURN_CONTROL = gamepad1.left_stick_x;
+        driveControl = gamepad1.left_stick_y;
+        strafeControl = gamepad1.right_stick_x;
+        turnControl = gamepad1.left_stick_x;
 
         llhandling.update();
 
-        double TyD = llhandling.getTyD();
-        double TxD = llhandling.getTxD();
-        FidId = llhandling.getFidId();
-
-        llhandling.autoTurret(TxD, TyD);
+        mecanumDrive.mecanumDrive();
+        telemetry.update();
     }
 
     public class LimelightHandling {
 
         Limelight3A limelight;
-        private int FidId;
-        private String Fam;
-        private double TxD;
-        private double TyD;
+        private double _FidId;
+        private double _TxD;
+        private double _TyD;
         private boolean isTargetFound;
 
         private LimelightHandling(Limelight3A limelight) {
             this.limelight = limelight;
         }
 
-        public String getFam() {
-            return Fam;
-        }
-
         public double getTxD() {
-            return TxD;
+            return _TxD;
         }
 
         public double getTyD() {
-            return TyD;
+            return _TyD;
         }
 
         public double getFidId() {
-            return FidId;
+            return _FidId;
         }
 
         public boolean getIsTargetFound() {
@@ -124,10 +124,10 @@ public class TeamOpMode extends OpMode {
         }
 
         public void update() {
-            getLatestAprilTagResult();
+            getLatestLimelightResult();
         }
 
-        public void getLatestAprilTagResult() {
+        private void getLatestLimelightResult() {
             LLResult result = limelight.getLatestResult();
 
             if (limelight.isRunning() && result != null) {
@@ -143,10 +143,9 @@ public class TeamOpMode extends OpMode {
                                 fr.getTargetYDegrees()   //Get the Degrees Y (Vertical) from the AprilTag
                         );
                         //Update the class fields for the Limelight
-                        FidId = fr.getFiducialId();
-                        TxD = fr.getTargetXDegrees();
-                        TyD = fr.getTargetYDegrees();
-                        Fam = fr.getFamily();
+                        _FidId = fr.getFiducialId();
+                        _TxD = fr.getTargetXDegrees();
+                        _TyD = fr.getTargetYDegrees();
                     }
                 }
             } else {
@@ -155,7 +154,7 @@ public class TeamOpMode extends OpMode {
         }
 
 
-        public void autoTurret(double TxD, double TyD) {
+        private void autoAimingCalculation() {
 
             double sideTwo = 43;
             double sideOne = 39;
@@ -167,7 +166,6 @@ public class TeamOpMode extends OpMode {
                 // The Turret is aligned
                 if (xError <= 0.1) {
                     telemetry.addData(">", "Turret Aligned X");
-                    telemetry.update();
                 } else if (xError > 0.1) { //The Turret is reversed until the camera aligns
                     turret.setTurretPower(-xError);
                 } else if (-xError < -0.1) { //The Turret is forwarded until the camera aligns
@@ -186,14 +184,14 @@ public class TeamOpMode extends OpMode {
                 if (xError != allowedXRange) {
                     double alignDrive = -xError;
 
-                    drive = alignDrive + DRIVE_CONTROL;
+                    drive = alignDrive + driveControl;
 
                     if (yError != allowedYRange) {
                         double alignStrafe = -yError;
 
-                        strafe = alignStrafe + STRAFE_CONTROL;
+                        strafe = alignStrafe + strafeControl;
 
-                        turn = TURN_CONTROL;
+                        turn = turnControl;
 
                         // Create power vars
                         double leftFrontPower;
