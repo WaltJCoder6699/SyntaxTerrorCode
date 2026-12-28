@@ -74,7 +74,7 @@ public class TeamOpMode extends OpMode {
     public void loop() {
         if (gamepad1.crossWasPressed() && gamepad2.crossWasPressed()) {
             telemetry.addData(">", "OpMode terminated");
-            End();
+            terminateOpModeNow();
         }
 
         DRIVE_CONTROL = gamepad1.left_stick_y;
@@ -87,7 +87,7 @@ public class TeamOpMode extends OpMode {
         double TxD = llhandling.getTxD();
         FidId = llhandling.getFidId();
 
-        autoTurret(TxD, TyD);
+        llhandling.autoTurret(TxD, TyD);
     }
 
     public class LimelightHandling {
@@ -127,60 +127,12 @@ public class TeamOpMode extends OpMode {
             getLatestAprilTagResult();
         }
 
-/*
-        public void dumpLimeLightTelemetry() {
+        public void getLatestAprilTagResult() {
             LLResult result = limelight.getLatestResult();
+
             if (limelight.isRunning() && result != null) {
                 if (result.isValid()) {
-                    // Post to Telemetry general information
-                    Pose3D Botpose = result.getBotpose();
-                    double captureLatency = result.getCaptureLatency();
-                    double targetingLatency = result.getTargetingLatency();
-                    double parseLatency = result.getParseLatency();
-                    double LLlatency = captureLatency + targetingLatency;
-                    String pythonOutput = java.util.Arrays.toString(result.getPythonOutput());
-                    telemetry.addData("LL Latency", LLlatency);
-                    telemetry.addData("Parse Latency", parseLatency);
-                    telemetry.addData("PythonOutput", pythonOutput);
-
-                    telemetry.addData("tx", result.getTx());
-                    telemetry.addData("txnc", result.getTxNC());
-                    telemetry.addData("ty", result.getTy());
-                    telemetry.addData("tync", result.getTyNC());
-
-                    telemetry.addData("Botpose", Botpose.toString());
-
-                    // Access fiducial results
                     List<FiducialResult> fiducialResults = result.getFiducialResults();
-                    if (!fiducialResults.isEmpty()) {
-                        FiducialResult fr = fiducialResults.get(0);
-                        telemetry.addData("Fiducial", "ID: %d, Family: %s, X: %.2f, Y: %.2f", fr.getFiducialId(), fr.getFamily(), fr.getTargetXDegrees(), fr.getTargetYDegrees());
-                    }
-                }
-
-                telemetry.update();
-            } else {
-                isTargetFound = false;
-            }
-        }
-*/
-public void getLatestAprilTagResult() {
-            LLResult result = limelight.getLatestResult();
-
-            if (limelight.isRunning() && result != null) {
-                if (result.isValid()) {
-                   List<FiducialResult> fiducialResults = result.getFiducialResults();
-
-                    if(!fiducialResults.isEmpty()) {
-                        FiducialResult fr = fiducialResults.get(0);
-
-                        telemetry.addData("Fiducial", "ID: %d, Family: %s, X: %.2f, Y: %.2f",
-                                fr.getFiducialId(),      //Get the specific ID of the AprilTag
-                                fr.getFamily(),          //Get the specific family that the AprilTag belongs in?
-                                fr.getTargetXDegrees(),  //Get the Degrees X (Horizontal) from the AprilTag
-                                fr.getTargetYDegrees()   //Get the Degrees Y (Vertical) from the AprilTag
-                        );
-                    }
 
                     if (!fiducialResults.isEmpty()) {
                         FiducialResult fr = fiducialResults.get(0);
@@ -201,73 +153,74 @@ public void getLatestAprilTagResult() {
                 isTargetFound = false;
             }
         }
-    }
 
-    public void autoTurret(double TxD, double TyD) {
 
-        double sideTwo = 43;
-        double sideOne = 39;
+        public void autoTurret(double TxD, double TyD) {
 
-        double xError = Normalize(TxD, 360, 0);
-        double yError = Normalize(TyD, 360, 0);
+            double sideTwo = 43;
+            double sideOne = 39;
 
-        if (FidId == sideOne || FidId == sideTwo) {
-            // The Turret is aligned
-            if (xError <= 0.1) {
-                telemetry.addData(">", "Turret Aligned X");
-                telemetry.update();
-            } else if (xError > 0.1) { //The Turret is reversed until the camera aligns
-                turret.setTurretPower(-xError);
-            } else if (-xError < -0.1) { //The Turret is forwarded until the camera aligns
-                turret.setTurretPower(xError);
-            }
-            //Handles the turret vertical offset, driving the robot based on the camera offset vertically.
+            double xError = Normalize(TxD, 360, 0);
+            double yError = Normalize(TyD, 360, 0);
 
-            // create error double - amount camera is facing away from center of AprilTag, in double type
-            double allowedXRange = 0;
-            double allowedYRange = 0;
-            
-            double drive;
-            double strafe;
-            double turn;
+            if (FidId == sideOne || FidId == sideTwo) {
+                // The Turret is aligned
+                if (xError <= 0.1) {
+                    telemetry.addData(">", "Turret Aligned X");
+                    telemetry.update();
+                } else if (xError > 0.1) { //The Turret is reversed until the camera aligns
+                    turret.setTurretPower(-xError);
+                } else if (-xError < -0.1) { //The Turret is forwarded until the camera aligns
+                    turret.setTurretPower(xError);
+                }
+                //Handles the turret vertical offset, driving the robot based on the camera offset vertically.
 
-            if(xError != allowedXRange) {
-                double alignDrive = -xError;
+                // create error double - amount camera is facing away from center of AprilTag, in double type
+                double allowedXRange = 0;
+                double allowedYRange = 0;
 
-                drive = alignDrive + DRIVE_CONTROL;
+                double drive;
+                double strafe;
+                double turn;
 
-                if (yError != allowedYRange) {
-                    double alignStrafe = -yError;
+                if (xError != allowedXRange) {
+                    double alignDrive = -xError;
 
-                    strafe = alignStrafe + STRAFE_CONTROL;
+                    drive = alignDrive + DRIVE_CONTROL;
 
-                    turn = TURN_CONTROL;
+                    if (yError != allowedYRange) {
+                        double alignStrafe = -yError;
 
-                    // Create power vars
-                    double leftFrontPower;
-                    double leftBackPower;
-                    double rightFrontPower;
-                    double rightBackPower;
+                        strafe = alignStrafe + STRAFE_CONTROL;
 
-                    // Assign power vars with drive vars
-                    leftFrontPower = drive + strafe + turn;
-                    leftBackPower = drive - strafe + turn;
-                    rightFrontPower = drive - strafe - turn;
-                    rightBackPower = drive + strafe - turn;
+                        turn = TURN_CONTROL;
 
-                    double powersCombined = Math.max(Math.abs(leftFrontPower), Math.abs(leftBackPower));
-                    powersCombined = Math.max(powersCombined, Math.abs(rightFrontPower));
-                    powersCombined = Math.max(powersCombined, Math.abs(rightBackPower));
+                        // Create power vars
+                        double leftFrontPower;
+                        double leftBackPower;
+                        double rightFrontPower;
+                        double rightBackPower;
 
-                    if (powersCombined > 1.0) {
-                        leftFrontPower /= powersCombined;
-                        leftBackPower /= powersCombined;
-                        rightFrontPower /= powersCombined;
-                        rightBackPower /= powersCombined;
+                        // Assign power vars with drive vars
+                        leftFrontPower = drive + strafe + turn;
+                        leftBackPower = drive - strafe + turn;
+                        rightFrontPower = drive - strafe - turn;
+                        rightBackPower = drive + strafe - turn;
+
+                        double powersCombined = Math.max(Math.abs(leftFrontPower), Math.abs(leftBackPower));
+                        powersCombined = Math.max(powersCombined, Math.abs(rightFrontPower));
+                        powersCombined = Math.max(powersCombined, Math.abs(rightBackPower));
+
+                        if (powersCombined > 1.0) {
+                            leftFrontPower /= powersCombined;
+                            leftBackPower /= powersCombined;
+                            rightFrontPower /= powersCombined;
+                            rightBackPower /= powersCombined;
+                        }
+
+                        // Send the finished motor powers to the actual hardware
+                        drivetrain.setPowers(leftFrontPower, leftBackPower, rightFrontPower, rightBackPower);
                     }
-
-                    // Send the finished motor powers to the actual hardware
-                    drivetrain.setPowers(leftFrontPower, leftBackPower, rightFrontPower, rightBackPower);
                 }
             }
         }
@@ -279,10 +232,6 @@ public void getLatestAprilTagResult() {
         telemetry.addData("Time", time);
 
         return time;
-    }
-
-    public void End() {
-        terminateOpModeNow();
     }
 
     public double Normalize(double x, double max, double min) {
