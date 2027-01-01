@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
 import org.firstinspires.ftc.teamcode.mechanisms.Turret;
 import java.util.List;
 
-@TeleOp
+@TeleOp(name="TeamOpMode")
 public class TeamOpMode extends OpMode {
     private double driveControl;
     private double strafeControl;
@@ -23,7 +23,7 @@ public class TeamOpMode extends OpMode {
     Intake intake;
     Turret turret;
     ElapsedTime runtime;
-    LimelightHandling llhandling;
+  //;  LimelightHandling llhandling;
     Limelight3A limelight;
 
     @Override
@@ -44,7 +44,7 @@ public class TeamOpMode extends OpMode {
 
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
 
-        llhandling = new LimelightHandling(limelight);
+    //    llhandling = new LimelightHandling(limelight);
 
         /*
         This is for setting up the Limelight;
@@ -65,7 +65,7 @@ public class TeamOpMode extends OpMode {
          */
         limelight.start();
 
-        llhandling.update();
+    //    llhandling.update();
 
 
         telemetry.addData(">", "Hello!");
@@ -89,9 +89,10 @@ public class TeamOpMode extends OpMode {
         strafeControl = gamepad1.right_stick_x;
         turnControl = gamepad1.left_stick_x;
 
-        llhandling.update();
+      //  llhandling.update();
 
-        mecanumDrive.mecanumDrive();
+        turret.setTurretPower(gamepad1.right_trigger);
+        mecanumDrive.mecanumDrive(driveControl, strafeControl, turnControl);
         telemetry.update();
     }
 
@@ -159,10 +160,11 @@ public class TeamOpMode extends OpMode {
             double sideTwo = 43;
             double sideOne = 39;
 
-            double xError = Normalize(TxD, 360, 0);
-            double yError = Normalize(TyD, 360, 0);
+            double xError = Normalize(1, 360, 0);
+            double yError = Normalize(1, 360, 0);
 
-            if (FidId == sideOne || FidId == sideTwo) {
+
+            if (1 == sideOne || 1 == sideTwo) {
                 // The Turret is aligned
                 if (xError <= 0.1) {
                     telemetry.addData(">", "Turret Aligned X");
