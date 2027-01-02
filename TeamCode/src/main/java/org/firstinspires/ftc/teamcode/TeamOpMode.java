@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode;
 
-import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.LLResultTypes.FiducialResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -10,21 +8,21 @@ import org.firstinspires.ftc.teamcode.mechanisms.Drivetrain;
 import org.firstinspires.ftc.teamcode.mechanisms.Intake;
 import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
 import org.firstinspires.ftc.teamcode.mechanisms.Turret;
-import java.util.List;
+import org.firstinspires.ftc.teamcode.mechanisms.LimelightHandling;
 
 @TeleOp(name="TeamOpMode")
-public class TeamOpMode extends OpMode {
-    private double driveControl;
-    private double strafeControl;
-    private double turnControl;
+public class TeamOpMode extends OpMode  {
 
     Drivetrain drivetrain;
     MecanumDrive mecanumDrive;
     Intake intake;
     Turret turret;
     ElapsedTime runtime;
-  //;  LimelightHandling llhandling;
+    LimelightHandling llhandling;
     Limelight3A limelight;
+    boolean intakeActive;
+    boolean IntakeAndTurretPermanentlyOn;
+
 
     @Override
     public void init() {
@@ -44,7 +42,11 @@ public class TeamOpMode extends OpMode {
 
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
 
-    //    llhandling = new LimelightHandling(limelight);
+        llhandling = new LimelightHandling(
+                limelight,
+                telemetry,
+                turret
+        );
 
         /*
         This is for setting up the Limelight;
@@ -65,12 +67,29 @@ public class TeamOpMode extends OpMode {
          */
         limelight.start();
 
-    //    llhandling.update();
-
+//        llhandling.update();
 
         telemetry.addData(">", "Hello!");
         telemetry.addData(">", "Robot Ready.  Press Play.");
         telemetry.update();
+    }
+    @Override
+    public void init_loop() {
+        telemetry.addData(">", "Select Turret and Intake mode:");
+        telemetry.addData("$", "Press 'a' for always on");
+        telemetry.addData("$", "Press 'b' for Gamepad control over them");
+        telemetry.update();
+        if(gamepad1.a) {
+            IntakeAndTurretPermanentlyOn = true;
+            telemetry.addData("Mode","Always On");
+            telemetry.update();
+        } else if(gamepad1.b) {
+            IntakeAndTurretPermanentlyOn = false;
+            telemetry.addData("Mode", "Gamepad control");
+            telemetry.addData(">", "Right Trigger for Turret");
+            telemetry.addData(">", "Press Right Bumper to toggle the Intake");
+            telemetry.update();
+        }
     }
 
     @Override
@@ -80,162 +99,38 @@ public class TeamOpMode extends OpMode {
 
     @Override
     public void loop() {
-        if (gamepad1.crossWasPressed() && gamepad2.crossWasPressed()) {
-            telemetry.addData(">", "OpMode terminated");
-            terminateOpModeNow();
+
+
+        double driveControl = gamepad1.left_stick_y;
+        double strafeControl = gamepad1.right_stick_x;
+        double turnControl = gamepad1.left_stick_x;
+
+        llhandling.update();
+
+        double alignDrive = llhandling.getAlignDrive();
+        double alignStrafe = llhandling.getAlignStrafe();
+
+        turret.setOuttakePower(gamepad1.right_trigger);
+        if(!gamepad1.left_bumper) {
+            mecanumDrive.mecanumDrive(driveControl, strafeControl, turnControl);
+        } else {
+            mecanumDrive.mecanumDrive(driveControl + alignDrive, strafeControl + alignStrafe, turnControl);
+            telemetry.addData(">", "Auto Travel to AprilTag Active");
         }
 
-        driveControl = gamepad1.left_stick_y;
-        strafeControl = gamepad1.right_stick_x;
-        turnControl = gamepad1.left_stick_x;
-
-      //  llhandling.update();
-
-        turret.setTurretPower(gamepad1.right_trigger);
-        mecanumDrive.mecanumDrive(driveControl, strafeControl, turnControl);
+        if(!IntakeAndTurretPermanentlyOn) {
+            if (gamepad1.right_bumper) {
+                intakeActive = !intakeActive;
+                if (intakeActive) {
+                    intake.runIntake(1);
+                } else {
+                    intake.runIntake(0);
+                }
+            }
+        } else {
+            intake.runIntake(1);
+        }
         telemetry.update();
-    }
-
-    public class LimelightHandling {
-
-        Limelight3A limelight;
-        private double _FidId;
-        private double _TxD;
-        private double _TyD;
-        private boolean isTargetFound;
-
-        private LimelightHandling(Limelight3A limelight) {
-            this.limelight = limelight;
-        }
-
-        public double getTxD() {
-            return _TxD;
-        }
-
-        public double getTyD() {
-            return _TyD;
-        }
-
-        public double getFidId() {
-            return _FidId;
-        }
-
-        public boolean getIsTargetFound() {
-            return isTargetFound;
-        }
-
-        public void update() {
-            getLatestLimelightResult();
-        }
-
-        private void getLatestLimelightResult() {
-            LLResult result = limelight.getLatestResult();
-
-            if (limelight.isRunning() && result != null) {
-                if (result.isValid()) {
-                    List<FiducialResult> fiducialResults = result.getFiducialResults();
-
-                    if (!fiducialResults.isEmpty()) {
-                        FiducialResult fr = fiducialResults.get(0);
-                        telemetry.addData("Fiducial", "ID: %d, Family: %s, X: %.2f, Y: %.2f",
-                                fr.getFiducialId(),      //Get the specific ID of the AprilTag
-                                fr.getFamily(),          //Get the specific family that the AprilTag belongs in?
-                                fr.getTargetXDegrees(),  //Get the Degrees X (Horizontal) from the AprilTag
-                                fr.getTargetYDegrees()   //Get the Degrees Y (Vertical) from the AprilTag
-                        );
-                        //Update the class fields for the Limelight
-                        _FidId = fr.getFiducialId();
-                        _TxD = fr.getTargetXDegrees();
-                        _TyD = fr.getTargetYDegrees();
-                    }
-                }
-            } else {
-                isTargetFound = false;
-            }
-        }
-
-
-        private void autoAimingCalculation() {
-
-            double sideTwo = 43;
-            double sideOne = 39;
-
-            double xError = Normalize(1, 360, 0);
-            double yError = Normalize(1, 360, 0);
-
-
-            if (1 == sideOne || 1 == sideTwo) {
-                // The Turret is aligned
-                if (xError <= 0.1) {
-                    telemetry.addData(">", "Turret Aligned X");
-                } else if (xError > 0.1) { //The Turret is reversed until the camera aligns
-                    turret.setTurretPower(-xError);
-                } else if (-xError < -0.1) { //The Turret is forwarded until the camera aligns
-                    turret.setTurretPower(xError);
-                }
-                //Handles the turret vertical offset, driving the robot based on the camera offset vertically.
-
-                // create error double - amount camera is facing away from center of AprilTag, in double type
-                double allowedXRange = 0;
-                double allowedYRange = 0;
-
-                double drive;
-                double strafe;
-                double turn;
-
-                if (xError != allowedXRange) {
-                    double alignDrive = -xError;
-
-                    drive = alignDrive + driveControl;
-
-                    if (yError != allowedYRange) {
-                        double alignStrafe = -yError;
-
-                        strafe = alignStrafe + strafeControl;
-
-                        turn = turnControl;
-
-                        // Create power vars
-                        double leftFrontPower;
-                        double leftBackPower;
-                        double rightFrontPower;
-                        double rightBackPower;
-
-                        // Assign power vars with drive vars
-                        leftFrontPower = drive + strafe + turn;
-                        leftBackPower = drive - strafe + turn;
-                        rightFrontPower = drive - strafe - turn;
-                        rightBackPower = drive + strafe - turn;
-
-                        double powersCombined = Math.max(Math.abs(leftFrontPower), Math.abs(leftBackPower));
-                        powersCombined = Math.max(powersCombined, Math.abs(rightFrontPower));
-                        powersCombined = Math.max(powersCombined, Math.abs(rightBackPower));
-
-                        if (powersCombined > 1.0) {
-                            leftFrontPower /= powersCombined;
-                            leftBackPower /= powersCombined;
-                            rightFrontPower /= powersCombined;
-                            rightBackPower /= powersCombined;
-                        }
-
-                        // Send the finished motor powers to the actual hardware
-                        drivetrain.setPowers(leftFrontPower, leftBackPower, rightFrontPower, rightBackPower);
-                    }
-                }
-            }
-        }
-    }
-
-    public double returnCurrentTime() {
-        time = runtime.milliseconds();
-
-        telemetry.addData("Time", time);
-
-        return time;
-    }
-
-    public double Normalize(double x, double max, double min) {
-        return (x - min) / (max - min);
     }
 }
 
