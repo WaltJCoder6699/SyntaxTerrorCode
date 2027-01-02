@@ -141,7 +141,7 @@ public class LimelightHandling {
 
         }
     }
-    public double Normalize(double x, double max, double min) {
+    public static double Normalize(double x, double max, double min) {
         return (x - min) / (max - min);
     }
 }
