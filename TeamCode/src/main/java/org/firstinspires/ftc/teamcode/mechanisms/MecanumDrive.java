@@ -13,38 +13,33 @@ public class MecanumDrive {
         this.drivetrain = drivetrain;
     }
 
-
-
     /**
-     * Instantiate this as a method to give control for a mecanum drive robot
-     * You can set the params drive, strafe, and turn to the Gamepad controls
-     * you wish to set them to
+     * Move robot according to desired axes motions
+     * Positive X is forward
+     * Positive Y is strafe left
+     * Positive Yaw is counter-clockwise
      */
-    public void mecanumDrive(double drive, double strafe, double turn) {
-        // Create power vars
-        double leftFrontPower;
-        double leftBackPower;
-        double rightFrontPower;
-        double rightBackPower;
+    public void mecanumDrive(double x, double y, double yaw) {
+        // Calculate wheel powers.
+        double frontLeftPower    =  x - y - yaw;
+        double frontRightPower   =  x + y + yaw;
+        double backLeftPower     =  x + y - yaw;
+        double backRightPower    =  x - y + yaw;
 
-        // Assign power vars with drive vars
-        leftFrontPower = drive + strafe + turn;
-        leftBackPower = drive - strafe + turn;
-        rightFrontPower = drive - strafe - turn;
-        rightBackPower = drive + strafe - turn;
+        // Normalize wheel powers to be less than 1.0
+        double max = Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower));
+        max = Math.max(max, Math.abs(backLeftPower));
+        max = Math.max(max, Math.abs(backRightPower));
 
-        double powersCombined = Math.max(Math.abs(leftFrontPower), Math.abs(leftBackPower));
-                powersCombined = Math.max(powersCombined, Math.abs(rightFrontPower));
-                powersCombined = Math.max(powersCombined, Math.abs(rightBackPower));
-
-        if(powersCombined > 1.0) {
-           leftFrontPower /= powersCombined;
-           leftBackPower /= powersCombined;
-           rightFrontPower /= powersCombined;
-           rightBackPower /= powersCombined;
+        if (max > 1.0) {
+            frontLeftPower /= max;
+            frontRightPower /= max;
+            backLeftPower /= max;
+            backRightPower /= max;
         }
 
-        // Send the finished motor powers to the actual hardware
-        drivetrain.setPowers(leftFrontPower, leftBackPower, rightFrontPower, rightBackPower);
+        // Send powers to the wheels.
+        drivetrain.setPowers(frontLeftPower, frontRightPower, backLeftPower, backRightPower);
     }
+
 }
