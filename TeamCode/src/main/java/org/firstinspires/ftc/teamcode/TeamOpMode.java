@@ -20,8 +20,6 @@ public class TeamOpMode extends OpMode  {
     ElapsedTime runtime;
     LimelightHandling llhandling;
     Limelight3A limelight;
-    boolean intakeActive;
-    int currentTurretMode;
 
 
     @Override
@@ -91,39 +89,7 @@ public class TeamOpMode extends OpMode  {
         double alignDrive = llhandling.getAlignDrive();
         double alignStrafe = llhandling.getAlignStrafe();
 
-        if (gamepad1.dpad_up) {
-            currentTurretMode = 0;
-        } else if (gamepad1.dpad_right) {
-            currentTurretMode = 1;
-        } else if (gamepad1.dpad_down) {
-            currentTurretMode = 2;
-        } else if (gamepad1.dpad_left) {
-            currentTurretMode = 3;
-        }
-
-        switch(currentTurretMode) {
-            case 0:
-                turret.setOuttakePower(gamepad1.right_trigger);
-                break;
-            case 1:
-                if(gamepad1.right_trigger != 0) {
-                    turret.setOuttakePower(0.75);
-                }
-                break;
-            case 2:
-                if(gamepad1.right_trigger != 0) {
-                    turret.setOuttakePower(0.50);
-                }
-                break;
-            case 3:
-                if(gamepad1.right_trigger != 0) {
-                    turret.setOuttakePower(0.25);
-                }
-                break;
-            default:
-                turret.setOuttakePower(0);
-                break;
-        }
+        turret.setOuttakePower(gamepad1.right_trigger);
 
         if(!gamepad1.left_bumper) {
             mecanumDrive.mecanumDrive(driveControl, strafeControl, turnControl);
@@ -133,12 +99,7 @@ public class TeamOpMode extends OpMode  {
         }
 
         if (gamepad1.right_bumper) {
-            intakeActive = !intakeActive;
-            if (intakeActive) {
                 intake.runIntake(1);
-            } else {
-                intake.runIntake(0);
-            }
         }
 
         telemetry.update();
