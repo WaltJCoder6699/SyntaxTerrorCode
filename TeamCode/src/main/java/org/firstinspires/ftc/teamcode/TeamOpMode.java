@@ -21,7 +21,7 @@ public class TeamOpMode extends OpMode  {
     LimelightHandling llhandling;
     Limelight3A limelight;
     boolean intakeActive;
-    boolean IntakeAndTurretPermanentlyOn;
+    int currentTurretMode;
 
 
     @Override
@@ -67,30 +67,10 @@ public class TeamOpMode extends OpMode  {
          */
         limelight.start();
 
-//        llhandling.update();
+        llhandling.update();
 
         telemetry.addData(">", "Hello!");
         telemetry.update();
-    }
-    @Override
-    public void init_loop() {
-        telemetry.addData(">", "Select Turret and Intake mode:");
-        telemetry.addData("$", "Press 'a' for always on");
-        telemetry.addData("$", "Press 'b' for Gamepad control over them");
-        telemetry.update();
-        if(gamepad1.a) {
-            IntakeAndTurretPermanentlyOn = true;
-            telemetry.addData("Mode","Always On");
-            telemetry.addData(">", "Robot Ready.  Press Play.");
-            telemetry.update();
-        } else if(gamepad1.b) {
-            IntakeAndTurretPermanentlyOn = false;
-            telemetry.addData("Mode", "Gamepad control");
-            telemetry.addData("$", "Right Trigger for Turret");
-            telemetry.addData("$", "Press Right Bumper to toggle the Intake");
-            telemetry.addData(">", "Robot Ready.  Press Play.");
-            telemetry.update();
-        }
     }
 
     @Override
@@ -111,7 +91,40 @@ public class TeamOpMode extends OpMode  {
         double alignDrive = llhandling.getAlignDrive();
         double alignStrafe = llhandling.getAlignStrafe();
 
-        turret.setOuttakePower(gamepad1.right_trigger);
+        if (gamepad1.dpad_up) {
+            currentTurretMode = 0;
+        } else if (gamepad1.dpad_right) {
+            currentTurretMode = 1;
+        } else if (gamepad1.dpad_down) {
+            currentTurretMode = 2;
+        } else if (gamepad1.dpad_left) {
+            currentTurretMode = 3;
+        }
+
+        switch(currentTurretMode) {
+            case 0:
+                turret.setOuttakePower(gamepad1.right_trigger);
+                break;
+            case 1:
+                if(gamepad1.right_trigger != 0) {
+                    turret.setOuttakePower(0.75);
+                }
+                break;
+            case 2:
+                if(gamepad1.right_trigger != 0) {
+                    turret.setOuttakePower(0.50);
+                }
+                break;
+            case 3:
+                if(gamepad1.right_trigger != 0) {
+                    turret.setOuttakePower(0.25);
+                }
+                break;
+            default:
+                turret.setOuttakePower(0);
+                break;
+        }
+
         if(!gamepad1.left_bumper) {
             mecanumDrive.mecanumDrive(driveControl, strafeControl, turnControl);
         } else {
@@ -119,18 +132,15 @@ public class TeamOpMode extends OpMode  {
             telemetry.addData(">", "Auto Travel to AprilTag Active");
         }
 
-        if(!IntakeAndTurretPermanentlyOn) {
-            if (gamepad1.right_bumper) {
-                intakeActive = !intakeActive;
-                if (intakeActive) {
-                    intake.runIntake(1);
-                } else {
-                    intake.runIntake(0);
-                }
+        if (gamepad1.right_bumper) {
+            intakeActive = !intakeActive;
+            if (intakeActive) {
+                intake.runIntake(1);
+            } else {
+                intake.runIntake(0);
             }
-        } else {
-            intake.runIntake(1);
         }
+
         telemetry.update();
     }
 }
