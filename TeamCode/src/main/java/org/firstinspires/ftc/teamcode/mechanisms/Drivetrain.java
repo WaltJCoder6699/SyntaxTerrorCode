@@ -34,7 +34,7 @@ public class Drivetrain {
 
         for(DcMotor motor : allMotors) {
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
 
         leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
