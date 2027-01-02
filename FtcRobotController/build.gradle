@@ -1,9 +1,8 @@
 import java.text.SimpleDateFormat
 
-//
-// build.gradle in FtcRobotController
-//
-apply plugin: 'com.android.library'
+plugins {
+    alias(libs.plugins.android.library)
+}
 
 android {
 
@@ -19,8 +18,8 @@ android {
 
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
     namespace = 'com.qualcomm.ftcrobotcontroller'
     lint {
@@ -32,4 +31,6 @@ android {
     compileSdk(37)
 }
 
-apply from: '../build.dependencies.gradle'
+dependencies {
+    implementation libs.bundles.ftc.sdk
+}

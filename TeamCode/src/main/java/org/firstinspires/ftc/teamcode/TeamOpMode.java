@@ -70,7 +70,6 @@ public class TeamOpMode extends OpMode  {
 //        llhandling.update();
 
         telemetry.addData(">", "Hello!");
-        telemetry.addData(">", "Robot Ready.  Press Play.");
         telemetry.update();
     }
     @Override
@@ -82,12 +81,14 @@ public class TeamOpMode extends OpMode  {
         if(gamepad1.a) {
             IntakeAndTurretPermanentlyOn = true;
             telemetry.addData("Mode","Always On");
+            telemetry.addData(">", "Robot Ready.  Press Play.");
             telemetry.update();
         } else if(gamepad1.b) {
             IntakeAndTurretPermanentlyOn = false;
             telemetry.addData("Mode", "Gamepad control");
-            telemetry.addData(">", "Right Trigger for Turret");
-            telemetry.addData(">", "Press Right Bumper to toggle the Intake");
+            telemetry.addData("$", "Right Trigger for Turret");
+            telemetry.addData("$", "Press Right Bumper to toggle the Intake");
+            telemetry.addData(">", "Robot Ready.  Press Play.");
             telemetry.update();
         }
     }

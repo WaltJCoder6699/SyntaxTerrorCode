@@ -125,7 +125,6 @@ import org.firstinspires.ftc.robotcore.internal.ui.UILocation;
 import org.firstinspires.ftc.robotcore.internal.webserver.RobotControllerWebInfo;
 import org.firstinspires.ftc.robotserver.internal.programmingmode.ProgrammingModeManager;
 import org.firstinspires.inspection.RcInspectionActivity;
-import org.threeten.bp.YearMonth;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.FileNotFoundException;
@@ -211,10 +210,17 @@ public class FtcRobotControllerActivity extends Activity
     super.onNewIntent(intent);
 
     if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(intent.getAction())) {
-      UsbDevice usbDevice = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
-      RobotLog.vv(TAG, "ACTION_USB_DEVICE_ATTACHED: %s", usbDevice.getDeviceName());
+      UsbDevice usbDevice;
+      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        usbDevice = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice.class);
+      } else {
+        @SuppressWarnings("deprecation")
+        UsbDevice legacyDevice = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+        usbDevice = legacyDevice;
+      }
 
-      if (usbDevice != null) {  // paranoia
+      if (usbDevice != null) {
+        RobotLog.vv(TAG, "ACTION_USB_DEVICE_ATTACHED: %s", usbDevice.getDeviceName());
         // We might get attachment notifications before the event loop is set up, so
         // we hold on to them and pass them along only when we're good and ready.
         if (receivedUsbAttachmentNotifications != null) { // *total* paranoia
@@ -266,6 +272,7 @@ public class FtcRobotControllerActivity extends Activity
   }
 
   @Override
+  @SuppressWarnings("deprecation")
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
 
@@ -595,9 +602,9 @@ public class FtcRobotControllerActivity extends Activity
       //backstack for some reason.
       finishAffinity();
 
-      //For lollipop and up, we can clear ourselves from the recents list too
-      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+      //Clear ourselves from the recents list too
+      ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+      if (manager != null) {
         List<ActivityManager.AppTask> tasks = manager.getAppTasks();
 
         for (ActivityManager.AppTask task : tasks) {
