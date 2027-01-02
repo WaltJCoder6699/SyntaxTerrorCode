@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import static org.firstinspires.ftc.teamcode.mechanisms.LimelightHandling.Normalize;
+
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -20,6 +22,12 @@ public class TeamOpMode extends OpMode  {
     ElapsedTime runtime;
     LimelightHandling llhandling;
     Limelight3A limelight;
+    boolean intakeActive;
+    boolean currentRightBumper;
+    boolean previousRightBumper;
+    double driveControl;
+    double strafeControl;
+    double turnControl;
 
 
     @Override
@@ -80,27 +88,39 @@ public class TeamOpMode extends OpMode  {
     public void loop() {
 
 
-        double driveControl = gamepad1.left_stick_y;
-        double strafeControl = gamepad1.right_stick_x;
-        double turnControl = gamepad1.left_stick_x;
+        // Dead zone and imprecision handling //
+        if (Math.abs(gamepad1.left_stick_y) > 0.1) {
+            driveControl = Normalize(gamepad1.left_stick_y, 0.50, -0.50);
+        } else {
+            driveControl = 0;
+        }
+        if (Math.abs(gamepad1.left_stick_x) > 0.1) {
+            strafeControl = Normalize(gamepad1.left_stick_x, 0.50, -0.50);
+        } else {
+            strafeControl = 0;
+        }
+        if (Math.abs(gamepad1.right_stick_x) > 0.1) {
+            turnControl = Normalize(gamepad1.right_stick_x, 0.50, -0.50);
+        } else {
+            turnControl = 0;
+        }
+
+        mecanumDrive.mecanumDrive(driveControl, strafeControl, turnControl);
 
         llhandling.update();
 
-        double alignDrive = llhandling.getAlignDrive();
-        double alignStrafe = llhandling.getAlignStrafe();
-
         turret.setOuttakePower(gamepad1.right_trigger);
 
-        if(!gamepad1.left_bumper) {
-            mecanumDrive.mecanumDrive(driveControl, strafeControl, turnControl);
-        } else {
-            mecanumDrive.mecanumDrive(driveControl + alignDrive, strafeControl + alignStrafe, turnControl);
-            telemetry.addData(">", "Auto Travel to AprilTag Active");
+        currentRightBumper = gamepad1.right_bumper;
+
+        if (currentRightBumper && !previousRightBumper) {
+            intakeActive = !intakeActive;
+            intake.runIntake(intakeActive ? 1 : 0);
+        } else if (gamepad1.left_bumper && !intakeActive) {
+            intake.runIntake(-1);
         }
 
-        if (gamepad1.right_bumper) {
-                intake.runIntake(1);
-        }
+        previousRightBumper = currentRightBumper;
 
         telemetry.update();
     }
