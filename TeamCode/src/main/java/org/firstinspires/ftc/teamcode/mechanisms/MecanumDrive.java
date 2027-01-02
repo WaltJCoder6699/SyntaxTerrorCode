@@ -15,10 +15,10 @@ public class MecanumDrive {
      */
     public void mecanumDrive(double y, double x, double yaw) {
         // Calculate wheel powers.
-        double frontLeftPower    =  y + x - yaw;
-        double frontRightPower   =  y - x + yaw;
-        double backLeftPower     =  y - x - yaw;
-        double backRightPower    =  y + x + yaw;
+        double frontLeftPower    =  y - x - yaw;
+        double frontRightPower   =  y + x + yaw;
+        double backLeftPower     =  y + x - yaw;
+        double backRightPower    =  y - x + yaw;
 
         // Normalize wheel powers to be less than 1.0
         double max = Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower));
@@ -33,7 +33,7 @@ public class MecanumDrive {
         }
 
         // Send powers to the wheels.
-        drivetrain.setPowers(frontLeftPower, frontRightPower, backLeftPower, backRightPower);
+        drivetrain.setPowers(frontLeftPower, backLeftPower, frontRightPower, backRightPower);
     }
 
 }
