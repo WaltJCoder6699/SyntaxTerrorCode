@@ -16,7 +16,6 @@ android {
     buildFeatures {
         buildConfig = true
     }
-    compileSdk 34
 
 
     compileOptions {
@@ -30,6 +29,7 @@ android {
     testOptions {
         targetSdk 28
     }
+    compileSdk(37)
 }
 
 apply from: '../build.dependencies.gradle'
