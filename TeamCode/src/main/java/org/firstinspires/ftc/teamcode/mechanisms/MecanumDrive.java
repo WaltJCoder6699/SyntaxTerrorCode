@@ -1,11 +1,5 @@
 package org.firstinspires.ftc.teamcode.mechanisms;
 
-/**
- * This is the class for running a Mecanum Drive robot
- * Implement it at the start of your class like so:
- * @code MecanumDrive mecanumDrive = new MecanumDrive();
- */
-
 public class MecanumDrive {
     private final Drivetrain drivetrain;
 
