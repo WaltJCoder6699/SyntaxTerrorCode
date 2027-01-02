@@ -23,7 +23,7 @@ public class Intake {
     /**
      * This is to run the intake manually via Gamepad left trigger
      */
-    public void runIntake(double intakeInput) {
-        intakeMotor.setPower(intakeInput);
+    public void runIntake(double intakePower) {
+        intakeMotor.setPower(intakePower);
     }
 }
